@@ -47,6 +47,7 @@ export const CAREERS_DEFAULTS = {
   // Investors (Figma "Desktop - 117"): a headline, the partners as a ruled
   // list, and two contacts. On the grid; stacked from `invTop`.
   invTop: 120,             // px, from the section's top
+  fitPad: 64,              // px always kept below the content (the section grows if it must)
   invHead: 'Our partners share our belief that the future of transportation is small.',
   invHeadCol: 4, invHeadSpan: 6, invHeadAlign: 'center',
   invHeadSize: 60, invHeadLeading: 56, invHeadTracking: -3,
@@ -212,6 +213,18 @@ export function createCareers(el, config) {
     placeFills();
     reveals.forEach((x) => x.r.split());
     applyReveals();
+    // How far down the content reaches, for naturalLength: the investors
+    // block's bottom, measured once the text is split into lines (which
+    // makes it a little taller), and by the block itself, which the
+    // reveal's line animation doesn't move. With the stage un-parked (a
+    // parked stage isn't laid out).
+    const parked = el.classList.contains('is-parked');
+    if (parked) el.classList.remove('is-parked');
+    // scrollHeight, not its box: the contacts' text spills a little past
+    // their own box, and that counts too.
+    const bottom = inv.getBoundingClientRect().top - el.getBoundingClientRect().top + inv.scrollHeight;
+    if (parked) el.classList.add('is-parked');
+    if (bottom > 0) geo.contentBottom = bottom;
   }
 
   /* ---------- investors ---------- */
@@ -623,8 +636,16 @@ export function createCareers(el, config) {
     seek(p) { progress = p; draw(); applyReveals(); rehit(); if (cells.size || cfg.trailGrid === 'on') run(); },
     setConfig(next) { cfg = next; layout(); rehit(); run(); },
     relayout() { layout(); },
-    // Its section is exactly `height` screens tall.
-    naturalLength() { return Math.max(1, cfg.height); },
+    // Its section is `height` screens tall — or taller, if its content needs
+    // more (a shorter or wider phone than it was tuned on): the content plus
+    // `fitPad` below it, so it never runs past the section into the footer.
+    naturalLength() {
+      const screen = document.querySelector('.beat__stage')?.clientHeight || window.innerHeight;
+      const need = geo.contentBottom ? (geo.contentBottom + cfg.fitPad) / screen : 0;
+      return Math.max(1, cfg.height, need);
+    },
+    // The pixel band's height (px): the section before keeps its text clear of it.
+    band() { return geo.bandH || 0; },
     // Where the band's middle is on screen: the beat before uses it to hand
     // the cursor back (the dot cursor is that section's).
     floor() { const r = canvas.getBoundingClientRect(); return r.top + r.height / 2; },

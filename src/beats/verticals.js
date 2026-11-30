@@ -59,6 +59,8 @@ export const VERTICALS_DEFAULTS = {
   valign: 'center',        // 'center': centred in the section less the padding; 'top': at the top padding
   padTop: 0,               // px, kept clear above the content
   padBottom: 0,            // px, kept clear below it
+  fitBand: 'off',          // 'on': the section grows if it must, so the text ends `bandClear` px before the next section's pixel band
+  bandClear: 24,           // px
   headGap: 96,             // px, headline to the list
   rowGap: 20,              // px, between categories
 
@@ -110,6 +112,7 @@ export const VERTICALS_MOBILE = {
   headSpan: 4,
   listSpan: 4,
   valign: 'top',
+  fitBand: 'on',           // phones: the section grows so the pixel band never covers the text
   padTop: 69,
   headGap: 64,
   rowGap: 40,
@@ -173,6 +176,7 @@ export function createVerticals(el, config, deps) {
     reveals.forEach((x) => x.r.set(revealAtTop(top + x.off, Hs)));
   }
 
+  let blockH = 0;
   function layout() {
     reveals.forEach((x) => x.r.unsplit());
     const W = el.clientWidth || window.innerWidth;
@@ -235,6 +239,15 @@ export function createVerticals(el, config, deps) {
     reveals.forEach((x) => { x.off = x.e.getBoundingClientRect().top - base; });
     reveals.forEach((x) => x.r.split());
     applyReveals();
+    // The block's height, for naturalLength: measured once the text is
+    // split into lines (which makes it a little taller), by the block
+    // itself, which the reveal's line animation doesn't move. With the stage
+    // un-parked (a parked stage isn't laid out).
+    const parked = el.classList.contains('is-parked');
+    if (parked) el.classList.remove('is-parked');
+    const bh = block.scrollHeight;   // with anything spilling past its box
+    if (parked) el.classList.add('is-parked');
+    if (bh > 0) blockH = bh;
   }
 
   /* ---------- hover ----------
@@ -505,9 +518,22 @@ export function createVerticals(el, config, deps) {
   return {
     // Scrolling moves the names under a still pointer.
     seek(p) { progress = p; sync(); applyReveals(); setHovered(hitTest()); },
-    // Its section is exactly `height` screens tall (the director prefers
-    // this over the configured length).
-    naturalLength() { return Math.max(1, cfg.height); },
+    // Its section is `height` screens tall (the director prefers this over
+    // the configured length) — or taller, if its text needs more room to
+    // finish before the next section's pixel band rises over its end: on a
+    // shorter or wider phone than it was tuned on, the text would otherwise
+    // still be under the band. `bandClear` px is kept between the two.
+    naturalLength() {
+      const screen = document.querySelector('.beat__stage')?.clientHeight || window.innerHeight;
+      const band = (next?.band?.() || 0) + cfg.bandClear;
+      // Top-aligned, the text ends at padTop + its height; centred, it sits
+      // in the middle of the section less the padding, so the section needs
+      // twice the room below it.
+      const need = !blockH || cfg.fitBand !== 'on' ? 0 : cfg.valign === 'top'
+        ? cfg.padTop + blockH + band
+        : cfg.padTop - cfg.padBottom + blockH + 2 * band;
+      return Math.max(1, cfg.height, need / screen);
+    },
     setConfig(next) { cfg = next; layout(); sync(); place(); },
     relayout() { layout(); sync(); place(); },
     // Given the beat it covers, for where that beat's dot is.
