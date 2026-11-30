@@ -261,6 +261,7 @@ export const SCHEMA = {
     { info: (c) => `${(c.images || []).length} image${(c.images || []).length === 1 ? '' : 's'} in src/assets/traffic — add or remove files there and the page updates.` },
     { p: 'colourShare', label: 'Colour vs images', min: 0, max: 1, step: 0.01, hint: 'Share of the traffic filled with colour. 0 = all images, 1 = all colour' },
     { p: 'colours', label: 'Colours', type: 'colorlist', hint: 'Mixed in at random, in equal amounts' },
+    { p: 'carPicScale', label: 'Picture scale', min: 0.5, max: 4, step: 0.01, unit: '×', hint: 'The picture inside every image piece, about its centre. Above 1 zooms in; below 1 shows the page around it. Colour pieces aren’t affected' },
     { group: 'Printed look', note: 'Each picture printed in four Riso-style inks on paper (from Pressroom). Printed once when a setting changes, so it never costs scrolling.' },
     { p: 'print', label: 'Printed look', type: 'seg', options: [['on', 'On'], ['off', 'Off']] },
     { p: 'printFills', label: 'Colour fills', type: 'seg', options: [['on', 'Printed too'], ['off', 'Flat']], hint: 'Whether the plain colour pieces get the paper, grain and halftone too', when: (c) => c.print === 'on' },

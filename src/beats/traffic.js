@@ -355,9 +355,49 @@ export function createTraffic(el, config) {
     const done = () => { if (--left > 0 || printKey !== key) return; printed = next; printer.prune(params); repaintCars(); };
     for (const what of sources) printer.print(what, params).then((url) => { next.set(what, url); done(); }, done);
   }
+  /* Picture scale (`carPicScale`). The picture is drawn larger or smaller
+     with its own background-size — no extra layer, so it costs no more to
+     draw than at 1×. "Cover, × scale" as a percentage of the piece: the
+     picture's height (if it's wider than the piece) or its width (if
+     narrower) is scale × the piece's. Which side that is depends only on the
+     two shapes, so the style changes only when a piece's shape crosses its
+     picture's — not every frame as it shrinks. Each picture's shape is read
+     once, when it first loads. */
+  const ratios = new Map();   // url → width ÷ height (null while loading)
+  function ratioOf(url) {
+    if (ratios.has(url)) return ratios.get(url);
+    ratios.set(url, null);
+    const im = new Image();
+    im.onload = () => {
+      ratios.set(url, im.naturalWidth / Math.max(1, im.naturalHeight));
+      // Pieces showing it at a scale pick its size up next frame.
+      for (const c of geo.cars) if (c.sizeKey === 'wait') c.sizeKey = null;
+      render(progress);
+    };
+    im.src = url;
+    return null;
+  }
+  function sizeCar(c, w, h, tinted) {
+    const pic = picOf(c);
+    const k = cfg.carPicScale;
+    let key = '';
+    if (pic && Math.abs(k - 1) > 1e-3) {
+      const r = ratioOf(pic);
+      key = r == null ? 'wait' : r > w / Math.max(1e-3, h) ? `h${k}` : `w${k}`;
+    }
+    key += tinted ? '+t' : '';
+    if (c.sizeKey === key) return;
+    c.sizeKey = key;
+    const pct = `${(k * 100).toFixed(1)}%`;
+    const size = key.startsWith('h') ? `auto ${pct}` : key.startsWith('w') ? `${pct} auto` : '';
+    // The colour layer (when tinted) always covers the piece.
+    c.el.style.backgroundSize = size ? (tinted ? `100% 100%, ${size}` : size) : '';
+  }
+
   function repaintCars() {
     for (const c of geo.cars) {
       c.bgKey = null;   // render rewrites the background next frame
+      c.sizeKey = null;
       const pic = picOf(c);
       c.el.style.backgroundImage = pic ? `url("${pic}")` : '';
     }
@@ -543,6 +583,7 @@ export function createTraffic(el, config) {
       Object.assign(old, c, { shown: null, bgKey: '', ox: 0, oy: 0, vx: 0, vy: 0, j: 1 + (rnd(i, 12) - 0.5) * 2 * cfg.pushJitter });
       // Wireframe greys out pictures; colour fills keep their colour.
       old.el.classList.toggle('is-photo', !!c.src);
+      old.sizeKey = null;   // render sets the picture's size (Picture scale)
       Object.assign(old.el.style, {
         width: `${c.lane.w}px`, height: `${c.len}px`,
         borderRadius: `${cfg.carRadius}px`,
@@ -720,6 +761,7 @@ export function createTraffic(el, config) {
         // Also as a variable, so wireframe can show the colour over its grey.
         if (tint > 0) st.setProperty('--tint', col); else st.removeProperty('--tint');
       }
+      sizeCar(c, cw, cl, tint > 0);
       if (c.shown !== true) { st.visibility = ''; c.shown = true; }
     }
 
@@ -740,8 +782,21 @@ export function createTraffic(el, config) {
     const fill = ht.opacity, fillCol = ht.colour, dockFill = ht.dockFill;
     const bg = src ? `url("${src}")` : '';
     if (hero.style.backgroundImage !== bg) hero.style.backgroundImage = bg;
+    // While the stage slides in (s < 0) the browser is moving it, and the
+    // hero has to stay put on screen. Counter-moving it from here (minus
+    // stageTop) is a frame late on phones, whose scrolling runs ahead of the
+    // page's code (iOS Safari and Chrome both): the dot would ride up with
+    // the scroll, then snap back, every frame. So for that stretch the hero
+    // (and its colour and night-dot layers) is pinned to the screen with
+    // position: fixed — nothing to counter, nothing to lag. From s = 0 the
+    // stage is stuck at the top, the two coordinate systems are the same,
+    // and it goes back into the stage. (The stage has no transform or
+    // filter, so fixed really is the screen.) In its inline style, so trail
+    // echoes copy it.
+    const pinned = stageTop > 0;
     const box = {
-      transform: `translate3d(${h.r.x.toFixed(2)}px, ${(h.r.y - stageTop).toFixed(2)}px, 0)`,
+      position: pinned ? 'fixed' : '',
+      transform: `translate3d(${h.r.x.toFixed(2)}px, ${(pinned ? h.r.y : h.r.y - stageTop).toFixed(2)}px, 0)`,
       width: `${h.r.w.toFixed(2)}px`, height: `${h.r.h.toFixed(2)}px`,
       borderRadius: `${lerp(cfg.heroRadius, 0, h.dock).toFixed(2)}px`,
     };
@@ -1013,6 +1068,7 @@ export const TRAFFIC_DEFAULTS = {
   carLenMin: 16, carLenMax: 64,
   carGapMin: 120, carGapMax: 760,
   carRadius: 2,
+  carPicScale: 1,          // the picture inside each image piece, × (1 = fills it exactly)
   speedMin: 0.2,           // how fast lanes move down the page, × scroll speed —
   speedMax: 0.65,          // under 1 means the hero overtakes them
   congestion: 1.6,         // how much traffic bunches up at a line of text

@@ -314,6 +314,10 @@ export function createOpenRoad(el, config, deps) {
       h: ih,
     };
     placeKnot();
+    // How far each run needs pushing out at the start to be fully off screen
+    // (see render), with a couple of pixels to spare.
+    geo.pushL = Math.max(0, geo.hero.x - geo.gap + 2);
+    geo.pushR = Math.max(0, geo.W - (geo.hero.x + geo.hero.w) - geo.gap + 2);
     placeHint();
   }
 
@@ -369,8 +373,16 @@ export function createOpenRoad(el, config, deps) {
     media.style.visibility = tint >= 0.999 ? 'hidden' : '';
 
     const cy = r.y + r.h / 2;
-    runL.style.transform = `translate3d(${r.x - geo.gap - geo.lw}px, ${cy}px, 0) translateY(-50%)`;
-    runR.style.transform = `translate3d(${r.x + r.w + geo.gap}px, ${cy}px, 0) translateY(-50%)`;
+    // Before the first scroll the line must be entirely off screen. A hero
+    // narrower than the screen (a phone's portrait, made narrower still
+    // when the browser's bars take height) leaves more room beside it than
+    // the gap, so each run gets pushed out by what it would otherwise show,
+    // and that push eases away over the first part of the move — gone by the
+    // time the strip is in the line. The runs still only ever move inwards.
+    const away = 1 - smoothstep(0, geo.knot, u);
+    const pushL = geo.pushL * away, pushR = geo.pushR * away;
+    runL.style.transform = `translate3d(${r.x - geo.gap - geo.lw - pushL}px, ${cy}px, 0) translateY(-50%)`;
+    runR.style.transform = `translate3d(${r.x + r.w + geo.gap + pushR}px, ${cy}px, 0) translateY(-50%)`;
 
     // The headline over the hero: gone over titleFrom → titleTo (shares of
     // this section's scroll), fading, blurring and sinking a little, like
