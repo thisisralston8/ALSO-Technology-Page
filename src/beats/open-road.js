@@ -95,6 +95,26 @@ export function createOpenRoad(el, config, deps) {
   runL.className = runR.className = 'road__run';
   line.append(runL, runR);
 
+  // Alt intro: a copy of the line in the "on the picture" colour, clipped to
+  // the hero's box, over the line itself — so each letter is that colour
+  // while it's over the picture and the text colour once it's past the
+  // picture's edge, cut exactly at the edge, like a mask.
+  const lineOn = document.createElement('div');
+  lineOn.className = 'road__line road__line--on';
+  lineOn.setAttribute('aria-hidden', 'true');
+  const onL = document.createElement('span');
+  const onR = document.createElement('span');
+  onL.className = onR.className = 'road__run';
+  lineOn.append(onL, onR);
+  // Each half gets the play button's glow too (see `glow` below): the words
+  // again over themselves, lit round the button, clipped to the letters —
+  // and, being in this copy, to the picture.
+  const onText = [document.createElement('span'), document.createElement('span')];
+  const onGlow = [document.createElement('span'), document.createElement('span')];
+  onGlow.forEach((g) => { g.className = 'road__glow'; g.setAttribute('aria-hidden', 'true'); });
+  onL.append(onText[0], onGlow[0]);
+  onR.append(onText[1], onGlow[1]);
+
   // A shade over the picture while the headline is on it, for legibility.
   const shade = document.createElement('div');
   shade.className = 'road__shade';
@@ -144,7 +164,7 @@ export function createOpenRoad(el, config, deps) {
   const hintWave = createColorWave(hint);
   let hintTextNow = null;
 
-  el.append(art, line, title, play, badge, hint);
+  el.append(art, line, lineOn, title, play, badge, hint);
 
   // Motion trail on the hero image (and, via the director, the handoff tile).
   // A video's echoes copy its current frame; an image's are simple clones.
@@ -216,6 +236,8 @@ export function createOpenRoad(el, config, deps) {
     reveals.forEach((r) => r.unsplit());   // text set on a split element would be undone
     runL.textContent = before;
     runR.textContent = after;
+    onText[0].textContent = onGlow[0].textContent = before;
+    onText[1].textContent = onGlow[1].textContent = after;
     reveals.forEach((r) => r.split());
   }
 
@@ -263,7 +285,7 @@ export function createOpenRoad(el, config, deps) {
     const avail = geo.W - gut * 2;
     const fit = geo.W > 0 && lw0 + rw0 > 0 ? Math.min(1, avail / Math.max(1, natural)) : 1;
     geo.ts = cfg.typeSize * fit;
-    if (Math.abs(geo.ts - shown) > 0.01) line.style.setProperty('--type-size', `${geo.ts}px`);
+    if (Math.abs(geo.ts - shown) > 0.01) { line.style.setProperty('--type-size', `${geo.ts}px`); lineOn.style.setProperty('--type-size', `${geo.ts}px`); }
 
     geo.lw = lw0 * fit;
     geo.rw = rw0 * fit;
@@ -342,8 +364,12 @@ export function createOpenRoad(el, config, deps) {
      and is released into Traffic. */
 
   function render(p) {
-    const rv = clamp01((p - cfg.revealFrom) / Math.max(1e-3, cfg.revealTo - cfg.revealFrom));
-    reveals.forEach((r) => r.set(rv));
+    const alt = cfg.intro === 'alt';
+    // The alt intro starts with the whole line on the picture: it's simply
+    // there, never animated in (a Play-once reveal would slide it up under
+    // the on-picture copy as the page loads).
+    if (alt) reveals.forEach((r) => r.show());
+    else reveals.forEach((r) => r.set(clamp01((p - cfg.revealFrom) / Math.max(1e-3, cfg.revealTo - cfg.revealFrom))));
     const end = Math.min(0.98, Math.max(0.02, 1 - cfg.squareHold));
     const u = easeInOut(clamp01(p / end));
     const r = pathAt(u);
@@ -353,7 +379,7 @@ export function createOpenRoad(el, config, deps) {
     art.style.height = r.h + 'px';
     art.style.opacity = maskedExit ? '0' : '1';
     // Square off the corners as it becomes the handoff tile.
-    art.style.borderRadius = `${lerp(cfg.radius, 0, smoothstep(geo.knot, 1, u))}px`;
+    art.style.borderRadius = `${lerp(cfg.radius, 0, smoothstep(alt ? 0 : geo.knot, 1, u))}px`;
     // Colour: comes in over the end of the move, `colourFrom` → `colourTo`
     // (shares of the move: 0 = the full-width hero, 1 = the finished square).
     const c = smoothstep(cfg.colourFrom, cfg.colourTo, u);
@@ -379,22 +405,63 @@ export function createOpenRoad(el, config, deps) {
     // the gap, so each run gets pushed out by what it would otherwise show,
     // and that push eases away over the first part of the move — gone by the
     // time the strip is in the line. The runs still only ever move inwards.
-    const away = 1 - smoothstep(0, geo.knot, u);
-    const pushL = geo.pushL * away, pushR = geo.pushR * away;
-    runL.style.transform = `translate3d(${r.x - geo.gap - geo.lw - pushL}px, ${cy}px, 0) translateY(-50%)`;
-    runR.style.transform = `translate3d(${r.x + r.w + geo.gap + pushR}px, ${cy}px, 0) translateY(-50%)`;
+    let lEdge, rEdge;   // the left run's right edge, the right run's left edge
+    if (alt) {
+      // Alt intro: the line starts whole, centred on the picture (one word
+      // space between the halves), and opens out as the picture closes.
+      // It opens straight to its final place either side of the square
+      // (`altOpenFrom` → `altOpenTo` of the move) and then holds still, so
+      // nothing pulls it in again as the square settles.
+      // From fixed ends — whole, centred on the hero as it starts; open,
+      // either side of the square — so each half only ever moves outwards
+      // (following the picture's drifting centre would nudge it back in).
+      const mid = geo.hero.x + geo.hero.w / 2, sp = geo.ts * cfg.altSpace / 2;
+      const o = smoothstep(cfg.altOpenFrom, Math.max(cfg.altOpenFrom + 1e-3, cfg.altOpenTo), u);
+      lEdge = lerp(mid - sp, geo.final.x - geo.gap, o);
+      rEdge = lerp(mid + sp, geo.final.x + geo.final.w + geo.gap, o);
+    } else {
+      const away = 1 - smoothstep(0, geo.knot, u);
+      lEdge = r.x - geo.gap - geo.pushL * away;
+      rEdge = r.x + r.w + geo.gap + geo.pushR * away;
+    }
+    runL.style.transform = `translate3d(${lEdge - geo.lw}px, ${cy}px, 0) translateY(-50%)`;
+    runR.style.transform = `translate3d(${rEdge}px, ${cy}px, 0) translateY(-50%)`;
+    // The copy on the picture: the same places, shown only inside the hero.
+    lineOn.style.display = alt ? '' : 'none';
+    if (alt) {
+      onL.style.transform = runL.style.transform;
+      onR.style.transform = runR.style.transform;
+      // Masked the whole time the hero is on screen — over the picture, and
+      // over the square once it's solid colour, which the text can still be
+      // crossing as it settles — until the square is handed to Traffic.
+      const shown = !maskedExit;
+      lineOn.style.clipPath = shown
+        ? `inset(${r.y.toFixed(2)}px ${(geo.W - r.x - r.w).toFixed(2)}px ${(geo.H - r.y - r.h).toFixed(2)}px ${r.x.toFixed(2)}px)`
+        : 'inset(50%)';
+      // …and the line itself is cut away over the picture, so the two never
+      // stack (no dark fringe round the light letters, nothing underneath).
+      if (shown) {
+        const [x0, y0, x1, y1] = [r.x, r.y, r.x + r.w, r.y + r.h].map((v) => `${v.toFixed(2)}px`);
+        const W = `${geo.W}px`, H = `${geo.H}px`;
+        line.style.clipPath = `polygon(evenodd, 0 0, ${W} 0, ${W} ${H}, 0 ${H}, 0 0, ${x0} ${y0}, ${x0} ${y1}, ${x1} ${y1}, ${x1} ${y0}, ${x0} ${y0})`;
+      } else line.style.clipPath = '';
+    } else line.style.clipPath = '';
 
     // The headline over the hero: gone over titleFrom → titleTo (shares of
     // this section's scroll), fading, blurring and sinking a little, like
     // Platform verticals' statistics leaving.
-    const t = cfg.title ? smoothstep(cfg.titleFrom, Math.max(cfg.titleFrom + 1e-3, cfg.titleTo), p) : 1;
+    // (In the alt intro the line itself is the headline on the picture.)
+    const t = cfg.title && !alt ? smoothstep(cfg.titleFrom, Math.max(cfg.titleFrom + 1e-3, cfg.titleTo), p) : 1;
     const cx = r.x + r.w / 2;
     title.style.maxWidth = `${Math.max(0, r.w - 2 * cfg.titlePad)}px`;
     title.style.transform = `translate3d(${cx}px, ${cy}px, 0) translate(-50%, -50%) translateY(${(cfg.titleRise * t).toFixed(2)}px)`;
     title.style.opacity = (1 - t).toFixed(3);
     title.style.filter = t > 0.001 ? `blur(${(cfg.titleBlur * t).toFixed(2)}px)` : '';
     title.style.visibility = t >= 0.999 ? 'hidden' : '';
-    shade.style.opacity = (cfg.titleShade * (1 - t)).toFixed(3);
+    // The shade behind the headline; in the alt intro it stays while the
+    // line is on the picture and goes as the line opens out.
+    const shadeK = alt ? 1 - smoothstep(cfg.altOpenFrom, Math.max(cfg.altOpenFrom + 1e-3, cfg.altOpenTo), u) : 1 - t;
+    shade.style.opacity = (cfg.titleShade * shadeK).toFixed(3);
 
     // Play, while the hero is still the hero.
     playOn = cfg.play === 'on' && p <= cfg.playUntil && !maskedExit;
@@ -404,7 +471,8 @@ export function createOpenRoad(el, config, deps) {
       play.style.width = `${r.w}px`;
       play.style.height = `${r.h}px`;
       // The badge: under the headline (or centred, with no headline).
-      const below = cfg.title ? title.offsetHeight / 2 + cfg.playGap + cfg.playSize / 2 : 0;
+      const below = alt ? geo.ts * 0.55 + cfg.playGap + cfg.playSize / 2
+        : cfg.title ? title.offsetHeight / 2 + cfg.playGap + cfg.playSize / 2 : 0;
       badge.style.transform = `translate3d(${cx}px, ${cy + below}px, 0) translate(-50%, -50%)`;
     }
     paintPlay();
@@ -429,14 +497,19 @@ export function createOpenRoad(el, config, deps) {
     cursor.classList.toggle('is-on', over);
     badge.classList.toggle('is-on', playOn && (!canHover.matches || focused));
     // The glow, centred on the button, in the headline's own box.
-    const lit = over && cfg.glow === 'on' && !!cfg.title;
-    glow.classList.toggle('is-on', lit);
+    // On the headline over the hero, or — in the alt intro, where the line
+    // is the headline — on the line's two halves.
+    const alt = cfg.intro === 'alt';
+    const lit = over && cfg.glow === 'on' && (alt || !!cfg.title);
+    const targets = alt ? onGlow : [glow];
+    [glow, ...onGlow].forEach((g) => g.classList.toggle('is-on', lit && targets.includes(g)));
     if (lit) {
-      const b = title.getBoundingClientRect();
-      // The title's box is scaled by nothing but may be blurred/faded; its
-      // rect is in screen pixels, like the pointer.
-      glow.style.setProperty('--gx', `${(pointer.x - b.left).toFixed(1)}px`);
-      glow.style.setProperty('--gy', `${(pointer.y - b.top).toFixed(1)}px`);
+      // Each glow's own box, in screen pixels like the pointer.
+      for (const g of targets) {
+        const b = g.getBoundingClientRect();
+        g.style.setProperty('--gx', `${(pointer.x - b.left).toFixed(1)}px`);
+        g.style.setProperty('--gy', `${(pointer.y - b.top).toFixed(1)}px`);
+      }
     }
   }
   const onMove = (e) => {
@@ -545,6 +618,14 @@ export function createOpenRoad(el, config, deps) {
      `geo.knot` of the way along — continuous in value and in speed, and never
      past either neighbour (Fritsch–Carlson). */
   function pathAt(u) {
+    // Alt intro: one move, straight from the hero to the square. Position,
+    // width and height all follow the same curve, so the picture reaches
+    // 1:1 at the very moment it reaches the square's size — it never settles
+    // its height first and then narrows (which tugged the text at its sides).
+    if (cfg.intro === 'alt') {
+      const a = geo.hero, b = geo.final;
+      return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), w: lerp(a.w, b.w, u), h: lerp(a.h, b.h, u) };
+    }
     const k = geo.knot;
     const at = (key) => monotone(geo.pts.map((q) => q[key]), k, u);
     const cx = at('cx'), cy = at('cy');
@@ -590,6 +671,8 @@ export function createOpenRoad(el, config, deps) {
     syncTrail();
     updatePlayback();
     line.style.setProperty('--type-size', `${geo.ts || cfg.typeSize}px`);
+    lineOn.style.setProperty('--type-size', `${geo.ts || cfg.typeSize}px`);
+    lineOn.style.color = cfg.altOnColour;
     el.style.setProperty('--road-bg', cfg.bg);
     el.style.setProperty('--road-fg', cfg.fg);
     if (titleText.textContent !== cfg.title) { titleText.textContent = cfg.title; glow.textContent = cfg.title; }
@@ -608,13 +691,15 @@ export function createOpenRoad(el, config, deps) {
       b.style.setProperty('--play-scale-from', cfg.playScaleFrom);
       b.style.setProperty('--play-fade-from', cfg.playFadeFrom);
     });
-    glow.style.setProperty('--glow-colour', cfg.glowMatch === 'custom' ? cfg.glowColour : cfg.playColour);
-    glow.style.setProperty('--glow-r', `${cfg.glowRadius}px`);
-    glow.style.setProperty('--glow-core', `${Math.round(cfg.glowCore * 100)}%`);
-    glow.style.setProperty('--glow-strength', cfg.glowStrength);
-    glow.style.setProperty('--glow-in', `${cfg.playIn}s`);
-    glow.style.setProperty('--glow-out', `${cfg.playOut}s`);
-    glow.style.setProperty('--play-ease', cfg.playEase);
+    [glow, ...onGlow].forEach((g) => {
+      g.style.setProperty('--glow-colour', cfg.glowMatch === 'custom' ? cfg.glowColour : cfg.playColour);
+      g.style.setProperty('--glow-r', `${cfg.glowRadius}px`);
+      g.style.setProperty('--glow-core', `${Math.round(cfg.glowCore * 100)}%`);
+      g.style.setProperty('--glow-strength', cfg.glowStrength);
+      g.style.setProperty('--glow-in', `${cfg.playIn}s`);
+      g.style.setProperty('--glow-out', `${cfg.playOut}s`);
+      g.style.setProperty('--play-ease', cfg.playEase);
+    });
     if (hintTextNow !== cfg.hintText) {
       hintTextNow = cfg.hintText;
       hint.replaceChildren();
@@ -693,7 +778,7 @@ export function createOpenRoad(el, config, deps) {
       hintWave.destroy(); clearInterval(hintRepeatTimer);
       removeEventListener('pointermove', onMove); document.removeEventListener('pointerout', onOut);
       canHover.removeEventListener('change', paintPlay);
-      el.classList.remove('road'); [art, line, title, play, badge, hint, cursor].forEach((n) => n.remove());
+      el.classList.remove('road'); [art, line, lineOn, title, play, badge, hint, cursor].forEach((n) => n.remove());
     },
     get config() { return cfg; },
   };
@@ -764,6 +849,16 @@ export const OPEN_ROAD_DEFAULTS = {
   radius: 0,
   bg: '#ffffff',
   fg: '#000000',
+
+  // Intro: 'standard' — the line arrives from the screen's edges, pulled in
+  // by the shrinking picture; 'alt' — it starts whole on the picture and
+  // opens out round it, each letter the on-picture colour while it's over
+  // the picture and the text colour past its edge.
+  intro: 'standard',
+  altOnColour: '#ffffff',    // the line's colour over the picture
+  altSpace: 0.28,            // em between the halves while the line is whole
+  altOpenFrom: 0,            // it starts opening this far along the move to the square…
+  altOpenTo: 0.85,           // …and is in its final place either side of it by here (0–1)
 
   // Headline over the hero (the same type as the line above). It fades,
   // blurs and sinks away between titleFrom and titleTo — shares of this

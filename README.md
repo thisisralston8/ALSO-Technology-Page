@@ -99,6 +99,9 @@ A lens follows the cursor over the isometric platform, after Atelier UI's [Lens 
 
 ### Hero: headline, play and the scroll hint
 
+
+**Intro: Standard | Alt** (Open road → Content → Headline). *Standard*: the line arrives from the screen's edges, pulled in by the shrinking picture. *Alt*: "This is an open road." starts whole on the picture (in place of the headline over the hero) and opens out as the picture closes — between *Starts opening* and *Fully open by* (shares of the move) — straight to its final place either side of the square, then holds still. The picture goes from hero to square in one move, its width and height on the same curve, so it reaches 1:1 exactly as it reaches the square's size and never tugs the text in at the end (the standard intro passes through a strip in the line first). Each letter is *Colour on the picture* while it's over the picture and the text colour once it's past the picture's edge: a copy of the line in that colour sits over it, clipped to the hero's box, so the colour cuts exactly at the edge. The play button's glow lights this line's letters instead of the headline's: each half of that copy carries its own glow layer, so the light falls only on letters over the picture.
+
 Open road's hero has three extras at the very start (Open road → Content):
 
 - **Headline over the hero** ("Our story starts here."): the same type as the line, white, centred on the picture with a light shade behind it. As the scroll begins it fades, blurs and sinks away between *Starts going after* and *Gone by* (shares of the section's scroll, so it follows the scroll both ways). *Size* 0 keeps it the same as the line; phones start at 40 px.

@@ -65,7 +65,8 @@ export function revealAtTop(top, H) {
 /* One reveal on one element. The beat that owns the element calls:
      unsplit()     before it changes the element's text or measures layout
      split()       after (re-splits into lines, at the current progress)
-     set(p)        every frame, 0 hidden … 1 fully revealed               */
+     set(p)        every frame, 0 hidden … 1 fully revealed
+     show()        fully revealed at once, no animation                     */
 export function createLineReveal(el) {
   let split = null;
   let anim = null;
@@ -138,6 +139,13 @@ export function createLineReveal(el) {
         return;
       }
       if (anim) anim.progress(p);
+    },
+    /* Revealed now, without playing: for text that must simply be there
+       (Open road's alt intro starts with its line on the picture). */
+    show() {
+      if (played && (!anim || anim.progress() >= 1)) return;
+      played = true; at = 1;
+      if (anim) anim.progress(1).pause();
     },
     get played() { return played; },
     destroy() { unsplit(); all.delete(self); },

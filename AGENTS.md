@@ -45,6 +45,7 @@ npm run build
 
 ## Seams
 
+
 A seam is a shared element, not a crossfade. The outgoing beat reports where it leaves its tile, the incoming beat reports where it wants one, and the director flies a single tile between the two while both beats hide their endpoint.
 
 - The window is fixed: `bottom bottom` → `bottom top` on the outgoing section. That is exactly the gap between one stage unsticking and the next sticking. Don't invent extra scroll for a transition.

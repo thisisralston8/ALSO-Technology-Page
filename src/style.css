@@ -183,6 +183,9 @@ body {
 /* Each run is placed from the image's edge, so it needs to sit outside normal
    flow and be free to shrink-wrap its text. `width: max-content` is what makes
    offsetWidth the true text width rather than the container's. */
+/* The alt intro's on-picture copy of the line (open-road.js): over the
+   line, clipped to the hero. */
+.road__line--on { z-index: 1; }
 .road__run {
   position: absolute;
   top: 0;
@@ -252,6 +255,8 @@ body {
 /* The glow on the headline: the words again, over themselves, painted with
    a radial gradient around the button and clipped to the letters. */
 .road__title > span:first-child { position: relative; }
+/* The alt intro's halves carry it too (each half is its own box). */
+.road__line--on .road__glow { white-space: nowrap; }
 .road__glow {
   position: absolute; inset: 0;
   color: transparent;
