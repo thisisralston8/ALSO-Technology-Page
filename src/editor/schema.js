@@ -10,7 +10,7 @@
    adding an entry here — never by writing DOM by hand. */
 
 import { waveRows } from '../colorWave.js';
-import { MODAL_LAYERS, MODAL_SLOTS, MODAL_COPY, RATIOS, copyKey, mediaKey, ratioKey, focusXKey, focusYKey } from '../modalContent.js';
+import { MODAL_LAYERS, MODAL_SLOTS, MODAL_COPY, RATIOS, copyKey, mediaKey, ratioKey, focusXKey, focusYKey, onKey } from '../modalContent.js';
 
 /* The Explore modal's content: a group per layer, and under it, in reading
    order, its intro, and each area's headline, body and picture — what fills
@@ -27,17 +27,23 @@ const slotRows = (sl) => [
 ];
 const copyRow = (c) => ({ p: copyKey(c.id), label: c.field === 'title' ? 'Headline' : c.block === 'Intro' ? 'Intro' : 'Body', type: 'textarea', rows: c.field === 'title' ? 2 : 4 });
 const modalContentRows = () => MODAL_LAYERS.flatMap((l) => [
-  { group: l.name, note: `The ${l.name} card, after the Figma frames: its intro, then each area's headline, body and picture. A picture slot takes an image or a video (muted, looping while it's on screen). Switch Desktop / Mobile at the top of the panel to set the phone's words, file and shape.` },
+  { group: l.name, note: `The ${l.name} card, after the Figma frames: its intro, then each area's headline, body and picture. Show switches an area on or off; the spare areas at the end start off, for adding more. A picture slot takes an image or a video (muted, looping while it's on screen). Switch Desktop / Mobile at the top of the panel to set the phone's words, file and shape.` },
   ...l.blocks.flatMap((b, k) => {
     const copies = MODAL_COPY.filter((c) => c.layer === l.name);
     if (b.kind === 'hero') return [{ sub: 'Hero' }, ...slotRows(MODAL_SLOTS.find((sl) => sl.id === b.slot))];
     if (b.kind === 'lede') return [{ sub: 'Intro' }, copyRow(copies.find((c) => c.id === `${l.id}Lede`))];
     if (b.kind === 'statement') return [{ sub: b.title }, ...copies.filter((c) => c.id.startsWith(`${l.id}Statement${k}`)).map(copyRow)];
-    if (b.items) return b.items.flatMap((it) => [
-      { sub: it.title },
-      ...copies.filter((c) => c.slot === it.slot).map(copyRow),
-      ...slotRows(MODAL_SLOTS.find((sl) => sl.id === it.slot)),
-    ]);
+    // Each area (image + text): a Show switch, then its words and picture,
+    // which only appear while it's shown. Spares are numbered.
+    if (b.items) return b.items.flatMap((it, n) => {
+      const on = (c) => c[onKey(it.slot)] !== 'off';
+      return [
+        { sub: it.spare ? `Area ${n + 1} (spare)` : it.title },
+        { p: onKey(it.slot), label: 'Show', type: 'seg', options: [['on', 'On'], ['off', 'Off']], hint: it.spare ? 'A spare area: switch it on to add it after the ones above' : 'Off takes this area out of the card' },
+        ...[...copies.filter((c) => c.slot === it.slot).map(copyRow), ...slotRows(MODAL_SLOTS.find((sl) => sl.id === it.slot))]
+          .map((row) => ({ ...row, when: row.when ? (c) => on(c) && row.when(c) : on })),
+      ];
+    });
     return [];
   }),
 ]);

@@ -763,6 +763,8 @@ html.is-wireframe .traf__car.is-photo {
   gap: clamp(64px, calc(var(--xm-gap, 128) * var(--u)), calc(var(--xm-gap, 128) * 1px));
 }
 .xm__body h3, .xm__body p { margin: 0; font-weight: 400; }
+/* An area switched off in the panel (Show). */
+.xm__body .is-off { display: none; }
 .xm__lede {
   padding-inline: calc(96 * var(--u));
   font-size: clamp(24px, calc(44 * var(--u)), 44px);

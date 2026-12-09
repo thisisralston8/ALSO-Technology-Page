@@ -35,7 +35,7 @@
 import { span as gridSpan } from './grid.js';
 import { cleanSvg } from './svgIcon.js';
 import closeSvg from './assets/ui/close.svg?raw';
-import { MODAL_LAYERS, MODAL_SLOTS, MODAL_COPY, copyKey, mediaKey, ratioKey, focusXKey, focusYKey } from './modalContent.js';
+import { MODAL_LAYERS, MODAL_SLOTS, MODAL_COPY, copyKey, mediaKey, ratioKey, focusXKey, focusYKey, onKey } from './modalContent.js';
 import { createMediaLens } from './mediaLens.js';
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -98,11 +98,11 @@ export function createModal({ gsap, lenis, media = [], onLayer = () => {} }) {
       if (b.kind === 'lede') return txt('p', `${L.id}Lede`, `xm__lede${b.align === 'left' ? ' xm__lede--left' : ''}`)
         .replace('<p ', b.width ? `<p style="--lede-w:${b.width}" ` : '<p ');
       if (b.kind === 'rows') return `<div class="xm__group xm__rows xm__rows--${b.style}">${b.items.map((it, n) =>
-        `<div class="xm__row${b.style === 'alt' && n % 2 ? ' is-flip' : ''}">${fig(it.slot)}${copy(it)}</div>`).join('')}</div>`;
+        `<div class="xm__row${b.style === 'alt' && n % 2 ? ' is-flip' : ''}" data-area="${it.slot}">${fig(it.slot)}${copy(it)}</div>`).join('')}</div>`;
       if (b.kind === 'grid') return `<div class="xm__group xm__grid" style="--cols:${b.cols}">${b.items.map((it) =>
-        `<div class="xm__item">${fig(it.slot)}${copy(it)}</div>`).join('')}</div>`;
+        `<div class="xm__item" data-area="${it.slot}">${fig(it.slot)}${copy(it)}</div>`).join('')}</div>`;
       if (b.kind === 'features') return `<div class="xm__group xm__features${b.card ? ' xm__features--card' : ''}">${b.items.map((it) =>
-        `<div class="xm__feature">${fig(it.slot)}${copy(it)}</div>`).join('')}</div>`;
+        `<div class="xm__feature" data-area="${it.slot}">${fig(it.slot)}${copy(it)}</div>`).join('')}</div>`;
       if (b.kind === 'statement') return `<div class="xm__statement">${txt('h3', `${L.id}Statement${k}Title`)}${txt('p', `${L.id}Statement${k}Text`)}</div>`;
       return '';
     }).join('');
@@ -111,8 +111,14 @@ export function createModal({ gsap, lenis, media = [], onLayer = () => {} }) {
     const t = words(el.dataset.copy);
     if (el.textContent !== t) el.textContent = t;
   });
-  // The pieces of a card's body that cascade, top to bottom.
-  const partsOf = (c) => [...c.body.querySelectorAll(':scope > :not(.xm__group), :scope > .xm__group > *')];
+  // The pieces of a card's body that cascade, top to bottom (not the areas
+  // switched off).
+  const partsOf = (c) => [...c.body.querySelectorAll(':scope > :not(.xm__group), :scope > .xm__group > :not(.is-off)')];
+  // Areas are all built and switched on and off in place (Show, `modalOn_*`),
+  // so the panel's switch shows at once without rebuilding the cards.
+  const showAreas = () => stack.querySelectorAll('[data-area]').forEach((el) => {
+    el.classList.toggle('is-off', cfg[onKey(el.dataset.area)] === 'off');
+  });
 
   /* ---------- media ----------
      Each slot shows the file its setting names (main.js lists them), or a
@@ -359,6 +365,7 @@ export function createModal({ gsap, lenis, media = [], onLayer = () => {} }) {
     root.style.setProperty('--xm-text', `${cfg.modalBodySize ?? 20}px`);
     root.style.setProperty('--xm-text-lh', `${cfg.modalBodyLine ?? 24}px`);
     root.style.setProperty('--xm-copy-gap', `${cfg.modalCopyGap ?? 24}px`);
+    showAreas();
     fillSlots();
     cards.forEach((c, i) => {
       Object.assign(c.el.style, {

@@ -25,6 +25,15 @@
    flat (`modalMedia_hw1`, `modalRatio_hw1`, …) so a phone override is one
    key, the same as any other. */
 
+/* Spare areas: each layer's list of image + text areas runs to six. The ones
+   past the Figma frames start switched off (Show, `modalOn_<slot>`), with
+   placeholder words, ready to be switched on and filled in the panel. */
+const MAX_AREAS = 6;
+const spares = (layer, have) => Array.from({ length: MAX_AREAS - have }, (_, k) => ({
+  slot: `${layer}${have + k + 1}`, spare: true,
+  title: 'A new headline.', text: 'A sentence or two about this, set in the panel.',
+}));
+
 export const MODAL_LAYERS = [
   {
     id: 'hw', name: 'Hardware', gap: 180,
@@ -36,6 +45,7 @@ export const MODAL_LAYERS = [
         { slot: 'hw1', title: 'Printed to perfection.', text: 'Built to the exact specifications and requirements of each vehicle, ALSO PCBs ensure a perfect harmony of form and function.' },
         { slot: 'hw2', title: 'Rides of epic propulsions.', text: 'ALSO propulsion systems, like TM-B’s DreamRide, aren’t just designed and calibrated in-house—every single motor is wound in-house.' },
         { slot: 'hw3', title: 'A shock to the systems.', text: 'Software-defined systems like brake-by-wire, drive-by-wire, and steer-by-wire simply don’t exist in vehicles smaller than cars—until now.' },
+        ...spares('hw', 3),
       ] },
     ],
   },
@@ -47,6 +57,7 @@ export const MODAL_LAYERS = [
         { slot: 'sw1', title: 'Built to get better.', text: 'Always improving, always impressing. With deep software integration, ALSO vehicles receive over-the-air updates (OTAs) that range from different ways to ride to security features.' },
         { slot: 'sw2', title: 'Full stack smarts.', text: 'Full stack architecture means that data and software pervade the ALSO experience. This makes for some of the world’s most intelligent and connected vehicles.' },
         { slot: 'sw3', title: 'State of the architecture.', text: 'Zonal architecture is the most modern automotive standard. Strategically placed compute modules unlock powerful functionality, and yield more cohesive OTAs.' },
+        ...spares('sw', 3),
       ] },
     ],
   },
@@ -59,6 +70,7 @@ export const MODAL_LAYERS = [
         { slot: 'au1', title: 'A flywheel on wheels', text: 'With every ALSO or Rivian ride the model gets smarter. It’s a positive feedback loop that grows with each new set of wheels.' },
         { slot: 'au2', title: 'Scaled from square one.', text: 'Automotive-grade compute architecture—cost-effective at scale—doesn’t get built overnight. It’s ALSO’s hardware foundation.' },
         { slot: 'au4', title: 'Up and running on AV 2.0', text: 'AV2.0 is the next-generation autonomous vehicle model. Similar to LLMs, it’s an end-to-end neural network built on reasoning versus rules. Capable of 250 trillion operations per second (TOPS), ALSO’s on-board processor and in-vehicle inference platform combine and analyze massive data streams simultaneously.' },
+        ...spares('au', 4),
       ] },
     ],
   },
@@ -81,9 +93,12 @@ export const MODAL_SLOTS = MODAL_LAYERS.flatMap((l) => l.blocks.flatMap((b) => {
   // exported from Figma, so the caption sits exactly 40 below the picture.
   // A card feature (Hardware) is an ordinary slot: a photo cropped to its
   // shape in a rounded card, 895 wide.
-  if (b.kind === 'features') return b.items.map((it) => (b.card
-    ? { id: it.slot, layer: l.name, label: it.title, shape: SHAPES.cards }
-    : { id: it.slot, layer: l.name, label: it.title, shape: SHAPES.features, own: true }));
+  if (b.kind === 'features') return b.items.map((it, n) => {
+    const label = it.spare ? `Area ${n + 1}` : it.title;
+    return b.card
+      ? { id: it.slot, layer: l.name, label, shape: SHAPES.cards }
+      : { id: it.slot, layer: l.name, label, shape: SHAPES.features, own: true };
+  });
   if (b.kind === 'grid') return b.items.map((it) => ({ id: it.slot, layer: l.name, label: it.title, shape: SHAPES.grid[b.cols] }));
   return [];
 }));
@@ -108,6 +123,9 @@ export const MODAL_COPY = MODAL_LAYERS.flatMap((l) => l.blocks.flatMap((b, k) =>
 }));
 
 export const mediaKey = (slot) => `modalMedia_${slot}`;
+// Whether an area is shown ('on' / 'off'): the Figma areas start on, the spares off.
+export const onKey = (slot) => `modalOn_${slot}`;
+export const MODAL_AREAS = MODAL_LAYERS.flatMap((l) => l.blocks.flatMap((b) => (b.items || []).map((it) => ({ ...it, layer: l.name }))));
 export const ratioKey = (slot) => `modalRatio_${slot}`;
 export const focusXKey = (slot) => `modalFocusX_${slot}`;
 export const focusYKey = (slot) => `modalFocusY_${slot}`;
@@ -125,5 +143,6 @@ export const MODAL_CONTENT_DEFAULTS = Object.fromEntries([
     [focusYKey(s.id), 50],
   ]),
   ...MODAL_COPY.map((c) => [copyKey(c.id), c.text]),
+  ...MODAL_AREAS.map((a) => [onKey(a.slot), a.spare ? 'off' : 'on']),
 ]);
 export const MODAL_CONTENT_MOBILE = Object.fromEntries(MODAL_SLOTS.map((s) => [ratioKey(s.id), s.shape[1]]));
