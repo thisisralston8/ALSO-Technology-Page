@@ -770,6 +770,9 @@ html.is-wireframe .traf__car.is-photo {
   text-align: center;
   text-wrap: pretty;
 }
+/* Software and Autonomy: the intro sits under the headline, left, as wide
+   as its Figma text box (--lede-w of the 1127). */
+.xm__lede--left { padding-inline: 0; max-width: calc(var(--lede-w, 801) * var(--u)); text-align: left; text-wrap: wrap; }
 /* A content area's headline and body: sizes from the settings (Modal
    content → Area text; modal.js sets the variables). */
 .xm__copy { display: flex; flex-direction: column; gap: var(--xm-copy-gap, 24px); }
@@ -800,6 +803,13 @@ html.is-wireframe .traf__car.is-photo {
 .xm__feature .xm__media img, .xm__feature .xm__media video { object-fit: contain; object-position: 50% 100%; }
 .xm__feature .xm__media.is-empty { background: #fff; }
 .xm__feature .xm__copy { width: max(280px, calc(455 * var(--u))); text-align: center; }
+/* Hardware: photos in rounded cards, 895 wide, cropped to their shape. */
+.xm__features--card .xm__feature .xm__media { width: calc(895 * var(--u)); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); border-radius: var(--xm-media-r, 16px); }
+.xm__features--card .xm__feature .xm__media:not(.is-empty) { background: #111; }
+.xm__features--card .xm__feature .xm__media img, .xm__features--card .xm__feature .xm__media video { object-fit: cover; }
+.xm__features--card .xm__feature .xm__media.is-clear { background: transparent; box-shadow: none; border-radius: 0; }
+.xm__features--card .xm__feature .xm__media.is-clear img { object-fit: contain; }
+.xm__features--card .xm__feature .xm__copy { width: max(280px, calc(435 * var(--u))); }
 
 .xm__statement {
   display: flex; flex-direction: column; align-items: center; gap: calc(40 * var(--u));
@@ -847,6 +857,7 @@ html.is-wireframe .traf__car.is-photo {
   .xm__ghost { line-height: 1.09; letter-spacing: -0.045em; }
   .xm__body { gap: 80px; }
   .xm__lede { padding: 0; font-size: 24px; line-height: 28px; letter-spacing: -1px; }
+  .xm__lede--left { max-width: none; }
   .xm__rows { gap: 40px; }
   .xm__row, .xm__rows--alt .xm__row, .xm__rows--alt .xm__row.is-flip { flex-direction: column; align-items: stretch; gap: 24px; padding: 0; }
   .xm__rows--alt .xm__media, .xm__rows--left .xm__media { flex: none; width: 100%; }
@@ -854,7 +865,8 @@ html.is-wireframe .traf__car.is-photo {
   .xm__grid { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .xm__features { gap: 80px; }
   .xm__feature { gap: 24px; }
-  .xm__feature .xm__media, .xm__feature .xm__copy { width: 100%; }
+  .xm__feature .xm__media, .xm__feature .xm__copy,
+  .xm__features--card .xm__feature .xm__media, .xm__features--card .xm__feature .xm__copy { width: 100%; }
   .xm__statement { padding: 0; text-align: center; }
   .xm__statement h3 { font-size: 44px; line-height: 48px; letter-spacing: -2px; }
   .xm__statement { gap: 24px; }

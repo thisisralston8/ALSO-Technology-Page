@@ -95,12 +95,13 @@ export function createModal({ gsap, lenis, media = [], onLayer = () => {} }) {
     if (!L) return '';
     return L.blocks.map((b, k) => {
       if (b.kind === 'hero') return fig(b.slot).replace('xm__media', 'xm__media xm__hero');
-      if (b.kind === 'lede') return txt('p', `${L.id}Lede`, 'xm__lede');
+      if (b.kind === 'lede') return txt('p', `${L.id}Lede`, `xm__lede${b.align === 'left' ? ' xm__lede--left' : ''}`)
+        .replace('<p ', b.width ? `<p style="--lede-w:${b.width}" ` : '<p ');
       if (b.kind === 'rows') return `<div class="xm__group xm__rows xm__rows--${b.style}">${b.items.map((it, n) =>
         `<div class="xm__row${b.style === 'alt' && n % 2 ? ' is-flip' : ''}">${fig(it.slot)}${copy(it)}</div>`).join('')}</div>`;
       if (b.kind === 'grid') return `<div class="xm__group xm__grid" style="--cols:${b.cols}">${b.items.map((it) =>
         `<div class="xm__item">${fig(it.slot)}${copy(it)}</div>`).join('')}</div>`;
-      if (b.kind === 'features') return `<div class="xm__group xm__features">${b.items.map((it) =>
+      if (b.kind === 'features') return `<div class="xm__group xm__features${b.card ? ' xm__features--card' : ''}">${b.items.map((it) =>
         `<div class="xm__feature">${fig(it.slot)}${copy(it)}</div>`).join('')}</div>`;
       if (b.kind === 'statement') return `<div class="xm__statement">${txt('h3', `${L.id}Statement${k}Title`)}${txt('p', `${L.id}Statement${k}Text`)}</div>`;
       return '';

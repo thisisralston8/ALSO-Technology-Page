@@ -10,11 +10,14 @@
                 'left' keeps the media on the left)
      grid       media over text, `cols` across
      features   one wide visual (a collage, exported as one image or video)
-                over a centred title and text, one after another
+                over a centred title and text, one after another; with
+                `card: true`, a photo in a rounded card instead
+   A lede is centred unless it has `align: 'left'` (then it sits under the
+   headline, `width` of the 1127 wide, as its Figma text box).
      statement  a big centred headline with a paragraph under it
 
    A layer's `gap` (Figma px at 1127 wide) spaces its blocks, if not the
-   usual 128.
+   usual 128 (all three frames use 180 now).
 
    Every piece of media is a *slot*. What fills it — an image or a video —
    and its shape are settings (Isometric platform → Modal content), with
@@ -24,11 +27,12 @@
 
 export const MODAL_LAYERS = [
   {
-    id: 'hw', name: 'Hardware',
+    id: 'hw', name: 'Hardware', gap: 180,
     blocks: [
       { kind: 'hero', slot: 'hwHero' },
       { kind: 'lede', text: 'Born of Rivian, ALSO applies the same design and production principles that yielded R1 and R2 to smaller form factors. The end result? A spectrum of capable vehicles, from delivery robot to microcar, designed to fit the unique needs of our most commonly taken trips—short ones.' },
-      { kind: 'rows', style: 'alt', items: [
+      // Photographs in rounded cards (895 wide), not exported collages.
+      { kind: 'features', card: true, items: [
         { slot: 'hw1', title: 'Printed to perfection.', text: 'Built to the exact specifications and requirements of each vehicle, ALSO PCBs ensure a perfect harmony of form and function.' },
         { slot: 'hw2', title: 'Rides of epic propulsions.', text: 'ALSO propulsion systems, like TM-B’s DreamRide, aren’t just designed and calibrated in-house—every single motor is wound in-house.' },
         { slot: 'hw3', title: 'A shock to the systems.', text: 'Software-defined systems like brake-by-wire, drive-by-wire, and steer-by-wire simply don’t exist in vehicles smaller than cars—until now.' },
@@ -36,10 +40,9 @@ export const MODAL_LAYERS = [
     ],
   },
   {
-    id: 'sw', name: 'Software', gap: 220,
+    id: 'sw', name: 'Software', gap: 180,
     blocks: [
-      { kind: 'hero', slot: 'swHero' },
-      { kind: 'lede', text: 'ALSO vehicles are software-defined. That means everything, from propulsion to braking to UI, runs on software. Built in concert with the vehicle hardware, ALSO software is what makes an ordinary ride extraordinary.' },
+      { kind: 'lede', align: 'left', width: 801, text: 'ALSO vehicles are software-defined. That means everything, from propulsion to braking to UI, runs on software. Built in concert with the vehicle hardware, ALSO software is what makes an ordinary ride extraordinary.' },
       { kind: 'features', items: [
         { slot: 'sw1', title: 'Built to get better.', text: 'Always improving, always impressing. With deep software integration, ALSO vehicles receive over-the-air updates (OTAs) that range from different ways to ride to security features.' },
         { slot: 'sw2', title: 'Full stack smarts.', text: 'Full stack architecture means that data and software pervade the ALSO experience. This makes for some of the world’s most intelligent and connected vehicles.' },
@@ -48,19 +51,14 @@ export const MODAL_LAYERS = [
     ],
   },
   {
-    id: 'au', name: 'Autonomy', gap: 220,
+    id: 'au', name: 'Autonomy', gap: 180,
     blocks: [
-      { kind: 'hero', slot: 'auHero' },
-      { kind: 'lede', text: 'ALSO is partnering with Rivian to expand the Rivian Autonomy Platform into smaller vehicles. Not limited to passenger transport alone, ALSO’s autonomous vehicles are set to transform meal delivery, e-commerce, and logistics.' },
+      { kind: 'lede', align: 'left', width: 838, text: 'ALSO is partnering with Rivian to expand the Rivian Autonomy Platform into smaller vehicles. Not limited to passenger transport alone, ALSO’s autonomous vehicles are set to transform meal delivery, e-commerce, and logistics.' },
       { kind: 'features', items: [
         { slot: 'au3', title: 'An intelligent head start.', text: 'ALSO is building on top of Rivian Autonomy, one of the most capable real-world driving data models in the world.' },
         { slot: 'au1', title: 'A flywheel on wheels', text: 'With every ALSO or Rivian ride the model gets smarter. It’s a positive feedback loop that grows with each new set of wheels.' },
         { slot: 'au2', title: 'Scaled from square one.', text: 'Automotive-grade compute architecture—cost-effective at scale—doesn’t get built overnight. It’s ALSO’s hardware foundation.' },
-      ] },
-      { kind: 'statement', title: 'Up and running on AV 2.0', text: 'AV2.0 is the next-generation autonomous vehicle model. Similar to LLMs, it’s an end-to-end neural network built on reasoning versus rules.' },
-      { kind: 'grid', cols: 2, items: [
-        { slot: 'au4', title: 'Transportation at TOPS speed.', text: 'Capable of 250 trillion operations per second (TOPS), ALSO’s on-board processor and in-vehicle inference platform combine and analyze massive data streams simultaneously.' },
-        { slot: 'au5', title: 'Street smarts of a higher order.', text: 'Every ALSO and Rivian ride helps train our model to handle real-world situations, generalizable across environments. A double-parked truck is a double-parked truck whether it’s in New York or LA.' },
+        { slot: 'au4', title: 'Up and running on AV 2.0', text: 'AV2.0 is the next-generation autonomous vehicle model. Similar to LLMs, it’s an end-to-end neural network built on reasoning versus rules. Capable of 250 trillion operations per second (TOPS), ALSO’s on-board processor and in-vehicle inference platform combine and analyze massive data streams simultaneously.' },
       ] },
     ],
   },
@@ -73,6 +71,7 @@ const SHAPES = {
   rows: { alt: ['16:10', '5:4'], left: ['1:1', '1:1'] },
   grid: { 3: ['9:8', '1:1'], 2: ['4:3', '1:1'] },
   features: ['16:9', '16:9'],
+  cards: ['3:2', '5:4'],
 };
 export const MODAL_SLOTS = MODAL_LAYERS.flatMap((l) => l.blocks.flatMap((b) => {
   if (b.kind === 'hero') return [{ id: b.slot, layer: l.name, label: 'Hero', shape: SHAPES.hero }];
@@ -80,7 +79,11 @@ export const MODAL_SLOTS = MODAL_LAYERS.flatMap((l) => l.blocks.flatMap((b) => {
   // A feature's visual (`own`) is always the Figma box, 901 × 506, with the
   // whole file shown in it, standing on its bottom edge: it's a collage
   // exported from Figma, so the caption sits exactly 40 below the picture.
-  if (b.kind === 'features') return b.items.map((it) => ({ id: it.slot, layer: l.name, label: it.title, shape: SHAPES.features, own: true }));
+  // A card feature (Hardware) is an ordinary slot: a photo cropped to its
+  // shape in a rounded card, 895 wide.
+  if (b.kind === 'features') return b.items.map((it) => (b.card
+    ? { id: it.slot, layer: l.name, label: it.title, shape: SHAPES.cards }
+    : { id: it.slot, layer: l.name, label: it.title, shape: SHAPES.features, own: true }));
   if (b.kind === 'grid') return b.items.map((it) => ({ id: it.slot, layer: l.name, label: it.title, shape: SHAPES.grid[b.cols] }));
   return [];
 }));
