@@ -667,6 +667,8 @@ export function createOpenRoad(el, config, deps) {
     const v = usingVideo() ? heroVideo() : null;
     img.style.display = v ? 'none' : '';
     video.style.display = v ? '' : 'none';
+    // "FPO" over stand-in art, as on the explore modal's pictures.
+    media.classList.toggle('is-fpo', cfg.fpo === 'on');
     if (v && video.getAttribute('src') !== v.src) { video.poster = v.poster; video.src = v.src; }
     syncTrail();
     updatePlayback();
@@ -820,6 +822,7 @@ export const OPEN_ROAD_DEFAULTS = {
   length: 4,                 // section height in viewport heights
   text: 'This is an ▣ open road.',
   image: 'hero-traffic',     // by name; resolved by the loader (src/assets/hero/)
+  fpo: 'off',               // 'on': a red "FPO" over the hero picture (stand-in art)
   heroMedia: 'video',        // 'video' | 'image' — the image is the fallback
   video: 'hero-video',       // by name (src/assets/video/); a same-named .jpg is its poster
   videos: [],                // set by the loader

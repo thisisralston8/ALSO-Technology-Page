@@ -845,15 +845,19 @@ html.is-wireframe .traf__car.is-photo {
 /* "FPO" over stand-in art (Modal content → each slot's FPO switch): 50%
    red, centred, display size so it reads over a busy photo, above the
    picture and the hover lens. */
+.road__media.is-fpo::after,
 .xm__media.is-fpo::after {
   content: 'FPO';
   position: absolute; inset: 0; z-index: 2;
   display: flex; align-items: center; justify-content: center;
   color: rgba(255, 0, 0, 0.5);
-  font: 400 clamp(44px, calc(96 * var(--u, 1px)), 96px)/1 var(--display); letter-spacing: -0.04em;
+  font: 400 clamp(44px, calc(96 * var(--u, 0.0694vw)), 96px)/1 var(--display); letter-spacing: -0.04em;
   pointer-events: none;
 }
 .xm__media.is-fpo.is-empty .xm__slot { display: none; }
+/* On the Open road hero the headline sits on the centre, so the mark is
+   centred in the top third, clear of it. */
+.road__media.is-fpo::after { inset: 0 0 66.67% 0; z-index: 1; }
 /* The hover lens (mediaLens.js): drawn over the picture, the same picture. */
 .xm__lens { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .xm__slot {

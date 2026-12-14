@@ -108,6 +108,7 @@ export const SCHEMA = {
     { p: 'heroMedia', label: 'Show', type: 'seg', options: [['video', 'Video'], ['image', 'Image']], hint: 'A video freezes on its current frame as the square is released' },
     { p: 'video', label: 'Video', type: 'video', hint: 'H.264 .mp4 plays everywhere. Uploads are saved into the project.', when: (c) => c.heroMedia === 'video' },
     { p: 'image', label: 'Picture', type: 'image', when: (c) => c.heroMedia !== 'video' },
+    { p: 'fpo', label: 'FPO', type: 'seg', options: [['on', 'On'], ['off', 'Off']], hint: 'A red “FPO” over the picture: stand-in art, for placement only' },
 
     { group: 'Headline over the hero', note: 'Centred on the hero video at the very start, in the same type as the line. As the scroll begins it fades, blurs and sinks away — tied to the scroll, so scrolling back brings it back.' },
     { p: 'title', label: 'Text', type: 'textarea', hint: 'Empty: no headline' },
