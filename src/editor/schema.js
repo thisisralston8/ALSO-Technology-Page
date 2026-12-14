@@ -10,7 +10,7 @@
    adding an entry here — never by writing DOM by hand. */
 
 import { waveRows } from '../colorWave.js';
-import { MODAL_LAYERS, MODAL_SLOTS, MODAL_COPY, RATIOS, copyKey, mediaKey, ratioKey, focusXKey, focusYKey, onKey } from '../modalContent.js';
+import { MODAL_LAYERS, MODAL_SLOTS, MODAL_COPY, RATIOS, copyKey, mediaKey, ratioKey, focusXKey, focusYKey, onKey, fpoKey } from '../modalContent.js';
 
 /* The Explore modal's content: a group per layer, and under it, in reading
    order, its intro, and each area's headline, body and picture — what fills
@@ -18,6 +18,7 @@ import { MODAL_LAYERS, MODAL_SLOTS, MODAL_COPY, RATIOS, copyKey, mediaKey, ratio
    have their own; Mobile starts from the Figma phone shapes and the desktop
    words. */
 const slotRows = (sl) => [
+  { p: fpoKey(sl.id), label: 'FPO', type: 'seg', options: [['on', 'On'], ['off', 'Off']], hint: 'A red “FPO” over the picture: stand-in art, for placement only' },
   { p: mediaKey(sl.id), label: 'Image or video', type: 'media', ...(sl.own ? { hint: 'Export the collage at 901 × 506. It’s shown whole, standing on the bottom edge, with no backing (a transparent PNG sits straight on the card)' } : {}) },
   ...sl.own ? [] : [
     { p: ratioKey(sl.id), label: 'Shape', type: 'seg', wrap: true, options: RATIOS.map((r) => [r, r === 'auto' ? 'File' : r]), hint: 'File: the image or video’s own shape' },

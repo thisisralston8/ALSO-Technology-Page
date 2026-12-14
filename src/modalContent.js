@@ -123,6 +123,9 @@ export const MODAL_COPY = MODAL_LAYERS.flatMap((l) => l.blocks.flatMap((b, k) =>
 }));
 
 export const mediaKey = (slot) => `modalMedia_${slot}`;
+// A red "FPO" (for placement only) over the picture, marking stand-in art:
+// on for Hardware's slots to start, off for the rest.
+export const fpoKey = (slot) => `modalFpo_${slot}`;
 // Whether an area is shown ('on' / 'off'): the Figma areas start on, the spares off.
 export const onKey = (slot) => `modalOn_${slot}`;
 export const MODAL_AREAS = MODAL_LAYERS.flatMap((l) => l.blocks.flatMap((b) => (b.items || []).map((it) => ({ ...it, layer: l.name }))));
@@ -144,5 +147,6 @@ export const MODAL_CONTENT_DEFAULTS = Object.fromEntries([
   ]),
   ...MODAL_COPY.map((c) => [copyKey(c.id), c.text]),
   ...MODAL_AREAS.map((a) => [onKey(a.slot), a.spare ? 'off' : 'on']),
+  ...MODAL_SLOTS.map((sl) => [fpoKey(sl.id), sl.layer === 'Hardware' ? 'on' : 'off']),
 ]);
 export const MODAL_CONTENT_MOBILE = Object.fromEntries(MODAL_SLOTS.map((s) => [ratioKey(s.id), s.shape[1]]));

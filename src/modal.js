@@ -35,7 +35,7 @@
 import { span as gridSpan } from './grid.js';
 import { cleanSvg } from './svgIcon.js';
 import closeSvg from './assets/ui/close.svg?raw';
-import { MODAL_LAYERS, MODAL_SLOTS, MODAL_COPY, copyKey, mediaKey, ratioKey, focusXKey, focusYKey, onKey } from './modalContent.js';
+import { MODAL_LAYERS, MODAL_SLOTS, MODAL_COPY, copyKey, mediaKey, ratioKey, focusXKey, focusYKey, onKey, fpoKey } from './modalContent.js';
 import { createMediaLens } from './mediaLens.js';
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -177,6 +177,7 @@ export function createModal({ gsap, lenis, media = [], onLayer = () => {} }) {
     f.classList.toggle('is-auto', !shape);
     f.classList.toggle('is-empty', !it);
     f.classList.toggle('is-clear', !!it?.clear);
+    f.classList.toggle('is-fpo', cfg[fpoKey(id)] === 'on');
     const m = f.firstElementChild;
     if (m && it && !sl.own) m.style.objectPosition = `${cfg[focusXKey(id)] ?? 50}% ${cfg[focusYKey(id)] ?? 50}%`;
   }
